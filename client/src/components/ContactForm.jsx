@@ -9,7 +9,7 @@ const label = "block font-display text-2xl text-ink";
 
 export default function ContactForm({ defaultProduct = "" }) {
   const { products } = useCatalogue();
-  const started = useRef(Date.now());
+  const submitting = useRef(false);
   const [values, setValues] = useState({ name: "", email: "", phone: "", product: defaultProduct, message: "", website: "" });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: "idle", text: "" });
@@ -26,17 +26,20 @@ export default function ContactForm({ defaultProduct = "" }) {
 
   const submit = async (ev) => {
     ev.preventDefault();
+    if (submitting.current) return;
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
+    submitting.current = true;
     setStatus({ type: "loading", text: "" });
     try {
-      await sendEnquiry({ ...values, elapsedMs: Date.now() - started.current });
+      await sendEnquiry(values);
       setStatus({ type: "success", text: "Thank you. Your enquiry has been received and we will get back to you soon." });
       setValues({ name: "", email: "", phone: "", product: defaultProduct, message: "", website: "" });
-      started.current = Date.now();
     } catch (err) {
       setStatus({ type: "error", text: err?.message || "Something went wrong. Please try again." });
+    } finally {
+      submitting.current = false;
     }
   };
 

@@ -100,7 +100,7 @@ Example POST body (from a client, or Postman with `Content-Type: application/jso
 }
 ```
 
-The form includes server-side validation, body limits, a honeypot, a client elapsed-time heuristic and in-memory rate limiting (5 requests per IP per 15 minutes). These are basic protections, not comprehensive bot prevention. For multi-instance deployments use a shared rate-limit store, configure the reverse proxy explicitly and add suitable monitoring and a privacy/retention policy. Avoid publishing personal enquiry details or database credentials.
+The `/api/enquiries` endpoint includes server-side validation, body limits, a honeypot, a client elapsed-time heuristic and in-memory rate limiting (5 requests per IP per 15 minutes). These are basic protections, not comprehensive bot prevention. For multi-instance deployments use a shared rate-limit store, configure the reverse proxy explicitly and add suitable monitoring and a privacy/retention policy. Avoid publishing personal enquiry details or database credentials.
 
 ### Updating products and contact details
 
@@ -119,20 +119,13 @@ npm run restore:images
 
 It uses `scripts/image-sources.json` to download the originals into the local folder, only overwriting a placeholder after a successful PNG response. It is not part of application startup or build. If some downloads fail, replace those images manually. Once recovered, the assets remain local. The original design's Google Fonts link is optional; system font fallbacks are included and the app functions without it.
 
-## 6. Optional enquiry email notifications
+## 6. Contact form email delivery
 
-By default, the enquiry is saved in MongoDB and no email is sent. This keeps setup simple. To enable email delivery, configure the following in `server/.env` with your SMTP provider's settings (e.g. Gmail SMTP with a supported app password, if available for your account):
+The website contact form sends enquiries through EmailJS. Put your existing EmailJS service ID, template ID, and public key in `client/.env`, using the variable names in `client/.env.example`. Restart Vite after editing the file. For a production deployment, provide the same variables when building the client. Vite exposes these values in the browser, so use only the EmailJS public key there.
 
-```dotenv
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@example.com
-SMTP_PASS=your-app-password
-SMTP_FROM=your-email@example.com
-ENQUIRY_TO=unboxtheunusual@gmail.com
-```
+In your EmailJS template, set **To Email** to `unboxtheunusual@gmail.com` and **Reply To** to `{{email}}`. Use `{{name}}`, `{{email}}`, `{{phone}}`, `{{product}}`, and `{{message}}` in the template for the five form fields. If your EmailJS account restricts allowed origins, include the domains where you use the form.
 
-Use real credentials only in `.env`, never in frontend code or Git. Restart after changes. The enquiry is saved first, so SMTP failure does not lose the message. `emailStatus` in MongoDB indicates `not_configured`, `pending`, `sent`, or `failed`. A failed notification can be handled manually from the saved enquiry. No automatic retries are included.
+The separate `POST /api/enquiries` endpoint saves enquiries in MongoDB and supports optional SMTP notifications. The website form submits directly to EmailJS.
 
 ## 7. Production build
 
@@ -165,6 +158,6 @@ macOS/Linux:
 TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test
 ```
 
-After the development server starts, verify Home → Products → each product detail → Enquire → preselected product → submit. Verify the new document in MongoDB Compass, mobile navigation, FAQ toggles, 404 page, direct product URL refresh, and `npm run build`.
+After the development server starts, verify Home → Products → each product detail → Enquire → preselected product → submit. Verify the enquiry reaches the company inbox. Also check mobile navigation, FAQ toggles, 404 page, direct product URL refresh, and `npm run build`.
 
 **Preparation status:** 5 unit tests passed, 1 database integration test skipped (no MongoDB server available), syntax and local static imports checked successfully. npm install was attempted but failed because DNS resolution for `registry.npmjs.org` was unavailable. Consequently, dependency installation, browser rendering/build, live API/database and SMTP delivery could not be verified here. A lockfile and `node_modules` are not included; the initial install generates them. See MIGRATION.md for further details.
