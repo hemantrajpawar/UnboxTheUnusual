@@ -15,7 +15,7 @@ try {
     await seedCatalogue();
   }
 
-  const server = app.listen(port, () => {
+  const server = app.listen(port, "0.0.0.0", () => {
     console.log(`API listening on port ${port}`);
     console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
   });
@@ -43,7 +43,7 @@ try {
   console.error(
     "Startup failed:",
     error.message,
-    "\nCheck MongoDB connection and server/.env configuration."
+    "\nCheck MongoDB connectivity and the server environment variables."
   );
 
   await mongoose.disconnect();

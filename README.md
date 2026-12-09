@@ -8,27 +8,27 @@ Independent React + Node.js + Express + MongoDB implementation of the supplied p
 - MongoDB Community Server running locally, **or** a MongoDB Atlas connection string. MongoDB Compass is optional (a GUI, not the database server).
 - Internet access for the initial `npm install`. SMTP credentials are optional.
 
-## 2. Start in development (Windows / VS Code)
+## 2. Local development
 
-Extract this ZIP. Open the **Unbox-Unusual-MERN** folder in VS Code (the one containing `package.json`, `client`, and `server`). In the integrated PowerShell terminal:
+Install both apps from the repository root:
 
-```powershell
-npm install
-Copy-Item server/.env.example server/.env
-npm run dev
+```bash
+npm ci --prefix server
+npm ci --prefix client
 ```
 
-For macOS/Linux, use `cp server/.env.example server/.env` in place of `Copy-Item`.
+Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`. Use a running local MongoDB instance or set `MONGODB_URI` to an Atlas URI. Fill in the client EmailJS variables to enable the contact form.
 
-Before `npm run dev`, start your MongoDB service. If using Atlas, edit `server/.env`, replace `MONGODB_URI` with your connection string, create a database user, and allow your IP address in Atlas Network Access. The local default is `mongodb://127.0.0.1:27017/unbox_unusual`. If using a local Windows service, start it via Services; if running MongoDB manually, follow your installation's instructions for `mongod`.
+Start each app in its own terminal from the repository root:
 
-Open **http://localhost:5173**. API runs at **http://localhost:5000/api/health**. The server automatically inserts the two original products and six categories if missing. No manual seed step is needed. `npm run seed` explicitly repeats the same safe insert-only seeding. MongoDB must be available for startup; the website shows a retry message if the API is down.
+```bash
+npm run dev --prefix server
+npm run dev --prefix client
+```
 
-The root `npm install` installs both workspaces. No need to install packages in each subfolder, no global npm packages needed. A lockfile is created by the successful install; commit it for reproducible future installs using `npm ci`. Do not copy `node_modules` between machines.
+Open http://localhost:5173. The health check is at http://localhost:5000/api/health. Vite proxies `/api` to port 5000. If you change the API port, set the local `API_BASE_URL` in `client/.env`.
 
-### Separate terminals (alternative)
-
-From the root, run `npm run dev -w server` in one terminal and `npm run dev -w client` in another. Vite proxies `/api` to port 5000, so no CORS configuration or client-side secrets are required. If you change `PORT` in `server/.env`, change the API proxy port in `client/vite.config.js` too.
+The API inserts missing catalogue records on startup. You can repeat this with `npm run seed --prefix server`.
 
 ## 3. Folder structure
 
@@ -127,21 +127,32 @@ In your EmailJS template, set **To Email** to `unboxtheunusual@gmail.com` and **
 
 The separate `POST /api/enquiries` endpoint saves enquiries in MongoDB and supports optional SMTP notifications. The website form submits directly to EmailJS.
 
-## 7. Production build
+## 7. Deploy to Vercel and Render
 
-After installation and MongoDB configuration, from the root:
+Import the same GitHub repository into both platforms. Use the platform dashboards to enter the environment variables from [`server/.env.example`](server/.env.example) and [`client/.env.example`](client/.env.example).
+
+1. **MongoDB Atlas.** Create a database user with read/write access to the catalogue database. Include the database name in the connection string.
+2. **Render API.** Create a Blueprint from the repository. The included `render.yaml` configures a free Node web service, installs the server dependencies, starts Express, and checks `/api/health`. Enter `MONGODB_URI` and set `CORS_ORIGINS` to the frontend origin, for example `https://your-project.vercel.app`. If you have yet to choose the Vercel domain, update `CORS_ORIGINS` once Vercel assigns it. Separate multiple allowed origins with commas. Add the new Render service's outbound IP ranges to Atlas Network Access, then retry the deploy if the first startup timed out. Render supplies `PORT`, and the API seeds missing catalogue records at startup. Check that `https://your-service.onrender.com/api/health` returns HTTP 200.
+3. **Vercel frontend.** Set the project's Root Directory to `client` and use Node.js 24.x. The included `client/vercel.json` configures the Vite build and serves the React app on direct visits to routes such as `/products`. Set `VITE_API_BASE_URL` to `https://your-service.onrender.com` without the `/api` suffix. Set `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, and `VITE_EMAILJS_PUBLIC_KEY` for the contact form. Add the deployed frontend origin in EmailJS if origin restrictions are enabled.
+4. **Verify.** Open the deployed catalogue, refresh a product page directly, and send a test enquiry to confirm it reaches the configured inbox. Apply environment variables to the Vercel environments you use and redeploy after changing any `VITE_` variable. For preview domains, add the exact frontend origins to `CORS_ORIGINS` and to EmailJS if restricted.
+
+Vite exposes all `VITE_` values in the browser. Keep the MongoDB connection string and SMTP credentials in Render. SMTP is optional for the direct API enquiry endpoint. The website contact form uses EmailJS, which also works with Render's free plan.
+
+### Run a same-origin production build locally
+
+Leave `VITE_API_BASE_URL` blank, configure `server/.env`, and run from the repository root:
 
 ```bash
-npm run build
-npm start
+npm run build --prefix client
+npm start --prefix server
 ```
 
-Open **http://localhost:5000**. Express serves the compiled React app and REST API on the same origin, with SPA deep-link support. Use a reverse proxy/hosting service with HTTPS for a real deployment; set environment variables on the server, restrict MongoDB network access and back up data. This is a client-rendered SPA rather than the original TanStack SSR app: per-page titles work in the browser, but server-rendered social preview metadata and SSR SEO are not reproduced.
+Express serves the compiled website and API at http://localhost:5000.
 
 ## 8. Tests and manual verification
 
 ```bash
-npm test
+npm test --prefix server
 ```
 
 Pure Node unit tests cover enquiry validation, original catalogue content/prices and local image files. An opt-in integration test uses a unique temporary database and drops it afterwards. Run only against a dedicated test MongoDB instance with permission to create and drop a test DB:
@@ -149,15 +160,13 @@ Pure Node unit tests cover enquiry validation, original catalogue content/prices
 PowerShell:
 ```powershell
 $env:TEST_MONGODB_URI="mongodb://127.0.0.1:27017"
-npm test
+npm test --prefix server
 Remove-Item Env:TEST_MONGODB_URI
 ```
 
 macOS/Linux:
 ```bash
-TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test --prefix server
 ```
 
-After the development server starts, verify Home → Products → each product detail → Enquire → preselected product → submit. Verify the enquiry reaches the company inbox. Also check mobile navigation, FAQ toggles, 404 page, direct product URL refresh, and `npm run build`.
-
-**Preparation status:** 5 unit tests passed, 1 database integration test skipped (no MongoDB server available), syntax and local static imports checked successfully. npm install was attempted but failed because DNS resolution for `registry.npmjs.org` was unavailable. Consequently, dependency installation, browser rendering/build, live API/database and SMTP delivery could not be verified here. A lockfile and `node_modules` are not included; the initial install generates them. See MIGRATION.md for further details.
+After the development server starts, verify Home → Products → each product detail → Enquire → preselected product → submit. Verify the enquiry reaches the company inbox. Also check mobile navigation, FAQ toggles, 404 page, direct product URL refresh, and `npm run build --prefix client`.
