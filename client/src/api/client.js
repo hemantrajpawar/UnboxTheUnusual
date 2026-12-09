@@ -31,31 +31,31 @@ export const getCategories = (signal) =>
 export const getProduct = (slug, signal) =>
   request(`/products/${encodeURIComponent(slug)}`, { signal });
 
-// EmailJS enquiry function
-export const sendEnquiry = async (values) => {
-  if (values.website?.trim()) {
+export const sendEnquiry = async ({ name, email, phone, product, message, website }) => {
+  if (website?.trim()) {
     throw new Error("Unable to submit enquiry.");
   }
 
+  const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
+  const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
+  const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
+
+  if (!serviceId || !templateId || !publicKey) {
+    throw new Error("The enquiry form is temporarily unavailable. Please use the company email address on this page.");
+  }
+
   const templateParams = {
-    name: values.name,
-    email: values.email,
-    phone: values.phone || "Not provided",
-    product: values.product || "General enquiry",
-    message: values.message,
+    name: name.trim(),
+    email: email.trim(),
+    phone: phone?.trim() || "Not provided",
+    product: product?.trim() || "General enquiry",
+    message: message.trim(),
   };
 
   try {
-    return await emailjs.send(
-      import.meta.env.VITE_EMAILJS_SERVICE_ID,
-      import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-      templateParams,
-      {
-        publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
-      }
-    );
+    await emailjs.send(serviceId, templateId, templateParams, { publicKey });
   } catch (error) {
-    console.error("EmailJS error:", error);
+    console.error("EmailJS enquiry failed", error?.status);
     throw new Error("Unable to send your enquiry. Please try again.");
   }
 };
