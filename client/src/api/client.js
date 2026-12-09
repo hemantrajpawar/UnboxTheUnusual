@@ -36,9 +36,9 @@ export const sendEnquiry = async ({ name, email, phone, product, message, websit
     throw new Error("Unable to submit enquiry.");
   }
 
-  const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID?.trim();
-  const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID?.trim();
-  const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY?.trim();
+  const serviceId = import.meta.env.EMAILJS_SERVICE_ID?.trim();
+  const templateId = import.meta.env.EMAILJS_TEMPLATE_ID?.trim();
+  const publicKey = import.meta.env.EMAILJS_PUBLIC_KEY?.trim();
 
   if (!serviceId || !templateId || !publicKey) {
     throw new Error("The enquiry form is temporarily unavailable. Please use the company email address on this page.");

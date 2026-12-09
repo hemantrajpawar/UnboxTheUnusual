@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         "/api": {
-          target: env.VITE_API_BASE_URL || "http://127.0.0.1:5000",
+          target: env.API_BASE_URL || "http://127.0.0.1:5000",
           changeOrigin: true,
         },
       },
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
       port: 4173,
       proxy: {
         "/api": {
-          target: env.VITE_API_BASE_URL || "http://127.0.0.1:5000",
+          target: env.API_BASE_URL || "http://127.0.0.1:5000",
           changeOrigin: true,
         },
       },
